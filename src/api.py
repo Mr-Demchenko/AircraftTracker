@@ -17,6 +17,8 @@ class APIError(RuntimeError):
 
 
 class AircraftAPI(ExternalAircraftAPI):
+    """Клиент для получения границ страны и списка самолётов из внешних API."""
+
     NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
     OPENSKY_URL = "https://opensky-network.org/api/states/all"
     TOKEN_URL = (
@@ -25,6 +27,7 @@ class AircraftAPI(ExternalAircraftAPI):
     )
 
     def __init__(self, session: requests.Session | None = None) -> None:
+        """Создать API-клиент с переданной или новой HTTP-сессией."""
         self._session = session or requests.Session()
         self._timeout = float(os.getenv("REQUEST_TIMEOUT", "15"))
         self._user_agent = os.getenv(
@@ -36,14 +39,18 @@ class AircraftAPI(ExternalAircraftAPI):
         self._token_expires_at = 0.0
 
     def _request_json(self, method: str, url: str, **kwargs: Any) -> Any:
+        """Выполнить HTTP-запрос и вернуть JSON-ответ."""
         try:
-            response = self._session.request(method, url, timeout=self._timeout, **kwargs)
+            response = self._session.request(
+                method, url, timeout=self._timeout, **kwargs
+            )
             response.raise_for_status()
             return response.json()
         except (requests.RequestException, ValueError) as error:
             raise APIError(f"Ошибка запроса к {url}: {error}") from error
 
     def _access_token(self) -> str | None:
+        """Вернуть OAuth2-токен OpenSky, если данные авторизации заданы."""
         if not self._client_id or not self._client_secret:
             return None
         if self._token and time.time() < self._token_expires_at:
@@ -58,10 +65,13 @@ class AircraftAPI(ExternalAircraftAPI):
             },
         )
         self._token = str(payload["access_token"])
-        self._token_expires_at = time.time() + max(int(payload.get("expires_in", 1800)) - 30, 1)
+        self._token_expires_at = time.time() + max(
+            int(payload.get("expires_in", 1800)) - 30, 1
+        )
         return self._token
 
     def get_country_bounds(self, country: str) -> tuple[float, float, float, float]:
+        """Получить географические границы страны через Nominatim."""
         if not country.strip():
             raise ValueError("Название страны не может быть пустым")
         payload = self._request_json(
@@ -79,6 +89,7 @@ class AircraftAPI(ExternalAircraftAPI):
         return south, north, west, east
 
     def get_aircraft(self, country: str) -> list[Aircraft]:
+        """Получить список самолётов, находящихся в границах страны."""
         south, north, west, east = self.get_country_bounds(country)
         token = self._access_token()
         headers = {"Authorization": f"Bearer {token}"} if token else {}

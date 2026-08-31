@@ -11,10 +11,14 @@ from src.models import Aircraft
 
 
 class JSONSaver(AircraftStorage):
+    """Хранилище самолётов в JSON-файле."""
+
     def __init__(self, path: str | Path = "data/aircraft.json") -> None:
+        """Создать хранилище с указанным путём к JSON-файлу."""
         self._path = Path(path)
 
     def _read(self) -> list[dict[str, Any]]:
+        """Прочитать записи из JSON-файла."""
         if not self._path.exists():
             return []
         try:
@@ -26,12 +30,16 @@ class JSONSaver(AircraftStorage):
         return data
 
     def _write(self, records: list[dict[str, Any]]) -> None:
+        """Записать записи в JSON-файл через временный файл."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self._path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.write_text(
+            json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         temporary.replace(self._path)
 
     def add_aircraft(self, aircraft: Aircraft) -> bool:
+        """Добавить самолёт, если записи с таким ICAO24 ещё нет."""
         records = self._read()
         if any(item.get("icao24") == aircraft.icao24 for item in records):
             return False
@@ -40,6 +48,7 @@ class JSONSaver(AircraftStorage):
         return True
 
     def add_many(self, aircraft: list[Aircraft]) -> int:
+        """Добавить несколько самолётов и вернуть количество новых записей."""
         records = self._read()
         known = {item.get("icao24") for item in records}
         additions = [item.to_dict() for item in aircraft if item.icao24 not in known]
@@ -48,6 +57,7 @@ class JSONSaver(AircraftStorage):
         return len(additions)
 
     def get_aircraft(self, **criteria: Any) -> list[Aircraft]:
+        """Получить самолёты, которые подходят под заданные критерии."""
         records = self._read()
         filtered = [
             item
@@ -57,6 +67,7 @@ class JSONSaver(AircraftStorage):
         return [Aircraft.from_dict(item) for item in filtered]
 
     def delete_aircraft(self, aircraft: Aircraft) -> bool:
+        """Удалить самолёт из хранилища по ICAO24."""
         records = self._read()
         retained = [item for item in records if item.get("icao24") != aircraft.icao24]
         if len(retained) == len(records):

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from dotenv import load_dotenv
 
-from src.api import APIError, AircraftAPI
+from src.api import AircraftAPI, APIError
 from src.models import Aircraft
 from src.storage import JSONSaver
 from src.utils import filter_by_registration_country, get_top_aircraft
 
 
 def print_aircraft(items: list[Aircraft]) -> None:
+    """Вывести список самолётов в консоль."""
     if not items:
         print("Самолёты не найдены.")
         return
@@ -22,7 +23,10 @@ def print_aircraft(items: list[Aircraft]) -> None:
         )
 
 
-def user_interaction(api: AircraftAPI | None = None, saver: JSONSaver | None = None) -> None:
+def user_interaction(
+    api: AircraftAPI | None = None, saver: JSONSaver | None = None
+) -> None:
+    """Запустить пользовательский сценарий поиска и сохранения самолётов."""
     load_dotenv()
     service = api or AircraftAPI()
     storage = saver or JSONSaver()

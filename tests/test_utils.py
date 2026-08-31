@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from src.utils import filter_by_altitude, filter_by_registration_country, get_top_aircraft, sort_by_altitude
+from src.utils import (
+    filter_by_altitude,
+    filter_by_registration_country,
+    get_top_aircraft,
+    sort_by_altitude,
+)
 
 
 def test_filters_and_sorting(aircraft) -> None:
